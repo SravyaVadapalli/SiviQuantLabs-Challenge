@@ -1,3 +1,4 @@
+import { displayDieline } from './boxBuilder';
 export function initUpload(){
 
     const input = document.getElementById("fileInput");
@@ -19,6 +20,8 @@ export function initUpload(){
             preview.style.display="block";
 
             placeholder.style.display="none";
+
+            displayDieline(e.target.result);
 
         }
 
