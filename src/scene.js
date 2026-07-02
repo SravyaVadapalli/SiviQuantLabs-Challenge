@@ -1,75 +1,210 @@
-import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
+// Exported objects so other modules can use them
 export let scene;
 export let camera;
 export let renderer;
-export function initScene() {
-    // Scene
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x111111);
+export let controls;
 
+// Clock for animations
+export const clock = new THREE.Clock();
+
+// Animation callback
+let animationCallback = null;
+
+// Allow animation.js to register its animation function
+export function setAnimationCallback(callback) {
+    animationCallback = callback;
+}
+
+export function initScene() {
+
+    // ------------------------
+    // Scene
+    // ------------------------
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x181818);
+
+    // ------------------------
+    // Viewer Container
+    // ------------------------
+
+    const viewer = document.getElementById("viewer");
+
+    // ------------------------
     // Camera
+    // ------------------------
+
     camera = new THREE.PerspectiveCamera(
         60,
-        window.innerWidth / window.innerHeight,
+        viewer.clientWidth / viewer.clientHeight,
         0.1,
         1000
     );
 
-    camera.position.set(3, 3, 6);
+    camera.position.set(6, 6, 6);
 
+    // ------------------------
     // Renderer
+    // ------------------------
+
     renderer = new THREE.WebGLRenderer({
         antialias: true
     });
 
-    const viewer = document.getElementById("viewer");
-
-    renderer.setSize(viewer.clientWidth, viewer.clientHeight);
-    viewer.appendChild(renderer.domElement);
     renderer.setPixelRatio(window.devicePixelRatio);
 
-    document.getElementById("viewer").appendChild(renderer.domElement);
+    renderer.setSize(
+        viewer.clientWidth,
+        viewer.clientHeight
+    );
 
+    renderer.shadowMap.enabled = true;
+
+    viewer.appendChild(renderer.domElement);
+
+    // ------------------------
     // Orbit Controls
-    const controls = new OrbitControls(camera, renderer.domElement);
+    // ------------------------
+
+    controls = new OrbitControls(
+        camera,
+        renderer.domElement
+    );
+
     controls.enableDamping = true;
 
+    controls.dampingFactor = 0.05;
+
+    controls.target.set(0, 0, 0);
+
+    // ------------------------
     // Ambient Light
-    const ambientLight = new THREE.AmbientLight(0xffffff, 2);
+    // ------------------------
+
+    const ambientLight = new THREE.AmbientLight(
+        0xffffff,
+        2
+    );
+
     scene.add(ambientLight);
 
+    // ------------------------
     // Directional Light
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 2);
-    directionalLight.position.set(5, 10, 5);
+    // ------------------------
+
+    const directionalLight = new THREE.DirectionalLight(
+        0xffffff,
+        2
+    );
+
+    directionalLight.position.set(
+        10,
+        15,
+        10
+    );
+
+    directionalLight.castShadow = true;
+
     scene.add(directionalLight);
 
+    // ------------------------
+    // Ground Plane
+    // ------------------------
+
+    const ground = new THREE.Mesh(
+
+        new THREE.PlaneGeometry(
+            20,
+            20
+        ),
+
+        new THREE.MeshStandardMaterial({
+
+            color: 0x2d2d2d,
+
+            side: THREE.DoubleSide
+
+        })
+
+    );
+
+    ground.rotation.x = -Math.PI / 2;
+
+    ground.receiveShadow = true;
+
+    scene.add(ground);
+
+    // ------------------------
     // Grid Helper
-    const gridHelper = new THREE.GridHelper(10, 10);
-    scene.add(gridHelper);
+    // ------------------------
 
+    const grid = new THREE.GridHelper(
+        20,
+        20,
+        0x666666,
+        0x444444
+    );
+
+    scene.add(grid);
+
+    // ------------------------
     // Axes Helper
-    const axesHelper = new THREE.AxesHelper(3);
-    scene.add(axesHelper);
+    // ------------------------
 
+    const axes = new THREE.AxesHelper(3);
+
+    scene.add(axes);
+
+    // ------------------------
     // Animation Loop
+    // ------------------------
+
     function animate() {
+
         requestAnimationFrame(animate);
 
         controls.update();
 
-        renderer.render(scene, camera);
+        if (animationCallback) {
+
+            animationCallback(
+                clock.getDelta()
+            );
+
+        }
+
+        renderer.render(
+            scene,
+            camera
+        );
+
     }
 
     animate();
 
-    // Responsive Window Resize
-    window.addEventListener('resize', () => {
-        const viewer = document.getElementById("viewer");
-        camera.aspect = viewer.clientWidth / viewer.clientHeight;
-        camera.updateProjectionMatrix();
+    // ------------------------
+    // Resize
+    // ------------------------
 
-        renderer.setSize(viewer.clientWidth, viewer.clientHeight);
-    });
+    window.addEventListener(
+        "resize",
+        () => {
+
+            camera.aspect =
+                viewer.clientWidth /
+                viewer.clientHeight;
+
+            camera.updateProjectionMatrix();
+
+            renderer.setSize(
+                viewer.clientWidth,
+                viewer.clientHeight
+            );
+
+        }
+    );
+
 }

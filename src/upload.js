@@ -1,4 +1,7 @@
-import { displayDieline } from './boxBuilder';
+import * as THREE from 'three';
+
+export let uploadedTexture = null;
+
 export function initUpload(){
 
     const input = document.getElementById("fileInput");
@@ -21,7 +24,14 @@ export function initUpload(){
 
             placeholder.style.display="none";
 
-            displayDieline(e.target.result);
+            const loader = new THREE.TextureLoader();
+            loader.load(e.target.result, (texture) => {
+                texture.wrapS = THREE.ClampToEdgeWrapping;
+                texture.wrapT = THREE.ClampToEdgeWrapping;
+                texture.flipY = false;
+                texture.needsUpdate = true;
+                uploadedTexture = texture;
+            });
 
         }
 
