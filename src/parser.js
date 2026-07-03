@@ -1,11 +1,3 @@
-/**
- * parser.js
- * --------------------------------------
- * Mathematical description of the box.
- * No Three.js code should be written here.
- */
-
-// Box dimensions (world units)
 export const BOX = {
     width: 2,
     height: 2,

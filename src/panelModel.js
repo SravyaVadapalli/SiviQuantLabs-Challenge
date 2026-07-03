@@ -1,12 +1,4 @@
-/**
- * panelModel.js
- * -----------------------------------------
- * Mathematical model of the box.
- * No Three.js code belongs here.
- */
-
 import { BOX, PANEL } from "./parser";
-
 const W = BOX.width;
 const H = BOX.height;
 

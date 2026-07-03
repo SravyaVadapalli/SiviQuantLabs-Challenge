@@ -4,6 +4,15 @@ import { BOX, COLORS } from './parser.js';
 import { PANEL_MODEL } from './panelModel.js';
 import { uploadedTexture } from './upload.js';
 
+const CALIBRATED_FACE_CROPS = {
+  front:  { x: 1087 / 4029, y: 1440 / 4079, width: 930 / 4029, height: 930 / 4079 },
+  left:   { x: 155 / 4029, y: 1440 / 4079, width: 930 / 4029, height: 930 / 4079 },
+  right:  { x: 2015 / 4029, y: 1440 / 4079, width: 930 / 4029, height: 930 / 4079 },
+  back:   { x: 2943 / 4029, y: 1440 / 4079, width: 930 / 4029, height: 930 / 4079 },
+  top:    { x: 1087 / 4029, y: 80 / 4079, width: 930 / 4029, height: 930 / 4079 },
+  bottom: { x: 1087 / 4029, y: 2820 / 4079, width: 930 / 4029, height: 930 / 4079 }
+};
+
 export const boxGroup = new THREE.Group();
 export const pivots = {};
 
@@ -125,15 +134,33 @@ function getPanelTextureRect(panel, dims, bounds) {
   return { u, v, uw, vh };
 }
 
+
 function createPanelMaterial(panelDef, dims, bounds) {
   if (uploadedTexture && uploadedTexture.image && bounds) {
-    const { u, v, uw, vh } = getPanelTextureRect(panelDef, dims, bounds);
+    const faceCrop = CALIBRATED_FACE_CROPS[panelDef.name];
     const texture = uploadedTexture.clone();
     texture.wrapS = THREE.ClampToEdgeWrapping;
     texture.wrapT = THREE.ClampToEdgeWrapping;
     texture.flipY = false;
+    const img = uploadedTexture.image;
+    const iw = img.width || img.naturalWidth || 0;
+    const ih = img.height || img.naturalHeight || 0;
+
+    const u = faceCrop.x;
+    const v = faceCrop.y;
+    const uw = faceCrop.width;
+    const vh = faceCrop.height;
+
     texture.repeat.set(uw, vh);
-    texture.offset.set(u, v);
+    texture.offset.set(u, 1 - v - vh);
+
+    // Log selected calibrated crop and final pixel rectangle for verification
+    const px = Math.round(u * iw);
+    const py = Math.round(v * ih);
+    const pw = Math.round(uw * iw);
+    const ph = Math.round(vh * ih);
+    // eslint-disable-next-line no-console
+    console.log(panelDef.name.toUpperCase(), { calibrated: faceCrop, pixelCrop: { x: px, y: py, width: pw, height: ph } });
     texture.mapping = THREE.UVMapping;
     texture.needsUpdate = true;
     texture.generateMipmaps = false;
@@ -166,6 +193,30 @@ export function createFlatBox() {
   const centers = computePanelCenters();
   const bounds = getBoundingBox(centers);
   bounds.centers = centers;
+
+  // If a texture is uploaded, compute and log the exact pixel rectangles
+  // for each main panel so we can verify the UV crop regions.
+  if (uploadedTexture && uploadedTexture.image) {
+    const img = uploadedTexture.image;
+    const iw = img.width || img.naturalWidth || 0;
+    const ih = img.height || img.naturalHeight || 0;
+    const rects = {};
+    Object.values(PANEL_MODEL).forEach((panel) => {
+      const dims = getPanelDimensions(panel);
+      const { u, v, uw, vh } = getPanelTextureRect(panel, dims, bounds);
+      const px = Math.round(u * iw);
+      const py = Math.round((1 - v - vh) * ih); // top-left y in image coords
+      const pw = Math.round(uw * iw);
+      const ph = Math.round(vh * ih);
+      rects[panel.name.toUpperCase()] = { x: px, y: py, width: pw, height: ph };
+    });
+    // Log image size and per-face pixel rects for debugging/verification.
+    // This is read-only instrumentation and does not modify textures.
+    // eslint-disable-next-line no-console
+    console.log('Uploaded texture size:', { width: iw, height: ih });
+    // eslint-disable-next-line no-console
+    console.table(rects);
+  }
 
   const rootPanel = Object.values(PANEL_MODEL).find((panel) => panel.parent === null || panel.parent === undefined);
   const rootDims = getPanelDimensions(rootPanel);
